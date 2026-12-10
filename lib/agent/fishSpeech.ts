@@ -33,16 +33,16 @@ async function toUrduScript(text: string) {
  *
  * Each account's own, from its Connections page; the owner's fall back to the
  * server's .env as before. An account that set none gets the platform's
- * standard voice (FISH_AUDIO_DEFAULT_VOICE_ID / _DEFAULT_MALE_VOICE_ID), or
- * Fish's own default without them — never the owner's voice, which may be a
- * private clone.
+ * standard voices (FISH_AUDIO_DEFAULT_[MALE_][URDU_]VOICE_ID) — never the
+ * owner's voice, which may be a private clone. Set those defaults: with no
+ * voice at all Fish picks a random one for every sentence.
  */
 export function fishVoices(gender: 'female' | 'male') {
-  const own = (key: string) => cred(key)?.trim() || undefined;
-  const fallback = (gender === 'male' ? process.env.FISH_AUDIO_DEFAULT_MALE_VOICE_ID : process.env.FISH_AUDIO_DEFAULT_VOICE_ID)?.trim() || undefined;
+  const pick = (key: string) => cred(key)?.trim() || undefined;
+  const fallback = (key: string) => process.env[key]?.trim() || undefined;
   return gender === 'male'
-    ? { en: own('FISH_AUDIO_MALE_VOICE_ID') ?? fallback, ur: own('FISH_AUDIO_MALE_URDU_VOICE_ID') }
-    : { en: own('FISH_AUDIO_VOICE_ID') ?? fallback, ur: own('FISH_AUDIO_URDU_VOICE_ID') };
+    ? { en: pick('FISH_AUDIO_MALE_VOICE_ID') ?? fallback('FISH_AUDIO_DEFAULT_MALE_VOICE_ID'), ur: pick('FISH_AUDIO_MALE_URDU_VOICE_ID') ?? fallback('FISH_AUDIO_DEFAULT_MALE_URDU_VOICE_ID') }
+    : { en: pick('FISH_AUDIO_VOICE_ID') ?? fallback('FISH_AUDIO_DEFAULT_VOICE_ID'), ur: pick('FISH_AUDIO_URDU_VOICE_ID') ?? fallback('FISH_AUDIO_DEFAULT_URDU_VOICE_ID') };
 }
 
 /** `lang` is the whole reply's language; without it this piece alone decides. */
@@ -60,6 +60,9 @@ export async function generateFishSpeech(text: string, signal?: AbortSignal, gen
       try { text = (await toUrduScript(text)) || text; } catch (err) { console.warn('[tts] Urdu transliteration failed:', err instanceof Error ? err.message : err); }
     }
   }
+  // No reference voice makes Fish pick a random voice per request, so one
+  // paragraph (spoken sentence by sentence) changed voice several times.
+  if (!voiceId) throw new Error('No Fish Audio voice is set. Add a voice ID on the Connections page.');
   const response = await fetch('https://api.fish.audio/v1/tts', {
     method: 'POST',
     headers: {
