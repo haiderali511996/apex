@@ -1,6 +1,6 @@
 import { requireUser } from "@/lib/auth";
 import { addVoiceSeconds, spokenSeconds, voiceLimitReached } from "@/lib/usage";
-import { generateFishSpeech } from "@/lib/agent/fishSpeech";
+import { fishVoices, generateFishSpeech } from "@/lib/agent/fishSpeech";
 import { generateGeminiSpeech } from "@/lib/agent/geminiSpeech";
 import { NextRequest, NextResponse } from "next/server";
 import { enterUser, cred } from "@/lib/credentials";
@@ -57,8 +57,12 @@ async function explain(res: Response): Promise<string> {
  * client learns whether neural speech is configured at all.
  */
 export async function GET() {
+  // Signed in, so the answer describes this account's own key and voice.
+  const guard = await requireUser();
+  if ("response" in guard) return guard.response;
+  enterUser(guard.user.id, guard.user.role === "owner");
   if (process.env.IMEX_VOICE_PROVIDER === "fish") {
-    return NextResponse.json({ enabled: !!cred("FISH_AUDIO_API_KEY"), provider: "fish", configuredVoiceId: process.env.FISH_AUDIO_VOICE_ID || null });
+    return NextResponse.json({ enabled: !!cred("FISH_AUDIO_API_KEY"), provider: "fish", configuredVoiceId: fishVoices("female").en || null });
   }
   if (process.env.IMEX_VOICE_PROVIDER === "gemini") {
     return NextResponse.json({ enabled: !!cred("GEMINI_API_KEY"), provider: "gemini", configuredVoiceId: process.env.GEMINI_TTS_VOICE || "Puck" });

@@ -28,19 +28,28 @@ async function toUrduScript(text: string) {
   return geminiText(content);
 }
 
-/** The Fish voices for each gender: English, and native Urdu. */
-function voices(gender: 'female' | 'male') {
-  const env = process.env;
+/**
+ * The Fish voices for each gender: English, and native Urdu.
+ *
+ * Each account's own, from its Connections page; the owner's fall back to the
+ * server's .env as before. An account that set none gets the platform's
+ * standard voice (FISH_AUDIO_DEFAULT_VOICE_ID / _DEFAULT_MALE_VOICE_ID), or
+ * Fish's own default without them — never the owner's voice, which may be a
+ * private clone.
+ */
+export function fishVoices(gender: 'female' | 'male') {
+  const own = (key: string) => cred(key)?.trim() || undefined;
+  const fallback = (gender === 'male' ? process.env.FISH_AUDIO_DEFAULT_MALE_VOICE_ID : process.env.FISH_AUDIO_DEFAULT_VOICE_ID)?.trim() || undefined;
   return gender === 'male'
-    ? { en: env.FISH_AUDIO_MALE_VOICE_ID?.trim(), ur: env.FISH_AUDIO_MALE_URDU_VOICE_ID?.trim() }
-    : { en: env.FISH_AUDIO_VOICE_ID?.trim(), ur: env.FISH_AUDIO_URDU_VOICE_ID?.trim() };
+    ? { en: own('FISH_AUDIO_MALE_VOICE_ID') ?? fallback, ur: own('FISH_AUDIO_MALE_URDU_VOICE_ID') }
+    : { en: own('FISH_AUDIO_VOICE_ID') ?? fallback, ur: own('FISH_AUDIO_URDU_VOICE_ID') };
 }
 
 /** `lang` is the whole reply's language; without it this piece alone decides. */
 export async function generateFishSpeech(text: string, signal?: AbortSignal, gender: 'female' | 'male' = 'female', lang?: SpeechLang) {
   const key = cred("FISH_AUDIO_API_KEY")?.trim();
   if (!key) throw new Error('FISH_AUDIO_API_KEY is missing.');
-  const { en, ur: urduVoice } = voices(gender);
+  const { en, ur: urduVoice } = fishVoices(gender);
   let voiceId = en;
   const urdu = lang ? lang === 'ur' : isUrdu(text) || isRomanUrdu(text);
   if (urduVoice && urdu) {

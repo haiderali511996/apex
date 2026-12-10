@@ -26,7 +26,15 @@ export const GROUPS: Group[] = [
     id: "fish", title: "Fish Audio (natural voice)",
     why: "Gives your assistant a natural female or male voice in English and Urdu. Without it, your computer's voice is used.",
     link: { href: "https://fish.audio/app/api-keys", text: "Create a Fish Audio API key" },
-    fields: [{ key: "FISH_AUDIO_API_KEY", label: "Fish Audio API key", secret: true, placeholder: "sk-fish-…" }],
+    fields: [
+      { key: "FISH_AUDIO_API_KEY", label: "Fish Audio API key", secret: true, placeholder: "sk-fish-…" },
+      // Voices are per account too: without these an account speaks with a
+      // standard voice, never with the owner's chosen (or cloned) one.
+      { key: "FISH_AUDIO_VOICE_ID", label: "Female voice ID (English)", optional: true, help: "Open a voice on fish.audio and copy the ID from its address (fish.audio/m/<ID>). Your own cloned voices work too." },
+      { key: "FISH_AUDIO_URDU_VOICE_ID", label: "Female voice ID (Urdu)", optional: true, help: "Used when the reply is in Urdu. Leave empty to use the English voice." },
+      { key: "FISH_AUDIO_MALE_VOICE_ID", label: "Male voice ID (English)", optional: true },
+      { key: "FISH_AUDIO_MALE_URDU_VOICE_ID", label: "Male voice ID (Urdu)", optional: true },
+    ],
   },
   {
     id: "google", title: "Google (Gmail, Calendar, Drive, Search Console, YouTube, Analytics)",
